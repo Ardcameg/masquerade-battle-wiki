@@ -289,13 +289,19 @@ function renderRules(container) {
                     <span style="font-size: 0.85em; color: var(--text-muted);">※非公開の役職の「Hit」は0として計算する。</span></p>
                 </li>
                 <li><strong>集中する</strong>
-                    <p>山札からスキルカードを2枚引き手札に加え、そのうちから1枚使う。<br>
-                    山札が切れたなら、捨て札をシャッフルし、新たな山札にする。<br>
-                    それでも山札がないなら、引けるだけ引く。</p>
+                    <p>
+                        <span style="color: #ff8a80; font-weight: bold;">※【割込】スキルが手札にある場合、このアクションは行えない。</span><br>
+                        山札からスキルカードを2枚引き手札に加え、そのうちから1枚使う。<br>
+                        山札が切れたなら、捨て札をシャッフルし、新たな山札にする。<br>
+                        それでも山札がないなら、引けるだけ引く。
+                    </p>
                 </li>
                 <li><strong>役職を公開する</strong>
                     <p>非公開状態から公開状態になった時、【公開時】を発動する。<br>
                     公開している間、その役職の【勝利】【永続】が有効になる。</p>
+                </li>
+                <li><strong>【アクション追加】を行う</strong>
+                    <p>公開している役職に【アクション追加】の記載がある場合、その固有アクションを行う。</p>
                 </li>
             </ol>
             <p style="font-size: 0.9em; color: var(--text-muted); margin-top: 0.5rem;">
@@ -344,6 +350,14 @@ function renderRules(container) {
                 </li>
             </ul>
         </div>
+
+        <h2>その他裁定</h2>
+        <div class="ability-section">
+            <ul class="rules-list">
+                <li>役職の【公開時】効果は、役職が非公開状態から公開状態になったときに発動する。</li>
+                <li>何らかの効果によって割り込みで効果が発動したとき、最優先で割り込み効果を全て解決してから、元の処理を続ける。</li>
+            </ul>
+        </div>
     `;
 }
 
@@ -359,14 +373,13 @@ function renderAdvancedRules(container) {
             <li><strong>Hitが0のときの被ダメージ:</strong>
                 <ul class="wiki-list">
                     <li>Hit合計が0のプレイヤーに対してダイス攻撃の判定（0 ≦ 出目）が成立した場合でも、受けるダメージ量は「自身のHit合計分」であるため、受けるダメージは0となります。</li>
-                    <li>スキルカードや《暗殺者》の【アクション】による直接ダメージは通常通り受けます。</li>
+                    <li>スキルカードや《暗殺者》の【アクション追加】による直接ダメージは通常通り受けます。</li>
                 </ul>
             </li>
             <li><strong>各役職のHit一覧:</strong>
                 <ul class="wiki-list">
-                    <li>Hit 0: 《狂戦士》</li>
                     <li>Hit 1: 《暗殺者》 / 《爆弾魔》 / 《盗賊》 / 《道化師》</li>
-                    <li>Hit 2: 《聖女》 / 《告発者》 / 《クロノス》 / 《死霊術師》</li>
+                    <li>Hit 2: 《聖女》 / 《狂戦士》 / 《告発者》 / 《模倣者》 / 《死霊術師》</li>
                     <li>Hit 3: 《ゴーレム》</li>
                 </ul>
             </li>
@@ -374,9 +387,11 @@ function renderAdvancedRules(container) {
 
         <h2>役職カードの共通裁定</h2>
         <ul class="rules-list">
-            <li><strong>能力の有効化:</strong> 役職カードの【公開時】は非公開から公開になった瞬間に発動し、【永続】および【勝利】は公開されている間のみ有効となります。</li>
+            <li><strong>能力の有効化:</strong> 役職の【公開時】効果は、役職が非公開状態から公開状態になったときに発動します（《02. 先導》や《告発者》などの効果で公開された場合も含みます。ただしゲーム開始処理で公開した役職の【公開時】効果は発動しません）。【永続】および【勝利】は公開されている間のみ有効となります。</li>
+            <li><strong>割り込み効果の解決順:</strong> 何らかの効果によって割り込みで効果が発動したとき、最優先で割り込み効果を全て解決してから、元の処理を続けます。</li>
+            <li><strong>【アクション追加】について:</strong> 自分のターンのアクションとして、基本4行動（スキル使用、攻撃、集中、役職公開）に加えて選択できる固有のアクションです。公開されている間、何度でも手番のアクションとして選択できます。</li>
+            <li><strong>「追加で1アクションを行う」について:</strong> 《09. 隠蔽》や《暗殺者》の【公開時】などの効果で「追加で1アクションを行う」場合、基本4行動（スキル使用、攻撃、集中、役職公開）だけでなく、公開中の役職が持つ【アクション追加】も選択して実行できます。</li>
             <li><strong>ターン開始時の勝利判定:</strong> 「ターン開始時」に条件を満たしているかを判定します。手番プレイヤーのアクション開始前に勝利が成立します。</li>
-            <li><strong>強制公開された役職:</strong> 《告発者》の【公開時】効果などにより他者から役職を公開させられた場合でも、その役職の【公開時】は通常通り発動します。</li>
         </ul>
 
         <h2>カード効果のキーワード</h2>
@@ -464,11 +479,12 @@ function renderRole(container, role) {
         `;
     }
 
-    if (role.action) {
+    if (role.actionAdd || role.action) {
+        const actionContent = role.actionAdd || role.action;
         html += `
             <div class="ability-section">
-                <h4>【アクション】</h4>
-                <p style="font-size: 1.05rem; color: #fff;">${autoLink(role.action, role.id)}</p>
+                <h4>【アクション追加】</h4>
+                <p style="font-size: 1.05rem; color: #fff;">${autoLink(actionContent, role.id)}</p>
             </div>
         `;
     }
